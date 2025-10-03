@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>RUANG SINGGAH</title>
+  <style>
+    body {font-family: Arial, sans-serif;background: #f0f6ff;color: #333;padding: 20px;}
+    h1 {text-align: center;color: #0056b3;}
+    .card {background: white;padding: 20px;border-radius: 12px;box-shadow: 0 4px 10px rgba(0,0,0,0.1);margin-bottom: 20px;}
+    label {display: block;margin-top: 10px;}
+    input, select {width: 100%;padding: 8px;margin-top: 5px;border-radius: 8px;border: 1px solid #ccc;}
+    button {margin-top: 15px;padding: 10px 20px;border: none;border-radius: 8px;background: #007bff;color: white;cursor: pointer;}
+    button:hover {background: #0056b3;}
+    table {width: 100%;border-collapse: collapse;margin-top: 15px;}
+    th, td {padding: 10px;border: 1px solid #ddd;text-align: center;}
+    th {background: #007bff;color: white;}
+    .filters {display: flex;gap: 10px;flex-wrap: wrap;}
+    .filters select {flex: 1;min-width: 150px;}
+    #loginCard {max-width: 400px;margin: 50px auto;}
+  </style>
+</head>
+<body>
+
+  <h1>RUANG SINGGAH</h1>
+
+  <!-- Login -->
+  <div class="card" id="loginCard">
+    <h2>Login Admin</h2>
+    <label>Password:</label>
+    <input type="password" id="password">
+    <button onclick="login()">Login</button>
+    <p style="color:gray;font-size:14px;">Jika tidak login, sistem berjalan sebagai <b>User</b>.</p>
+  </div>
+
+  <!-- Form Booking -->
+  <div class="card" id="formCard" style="display:none;">
+    <h2>Form Booking</h2>
+    <form id="bookingForm">
+      <label>Nama Customer</label>
+      <input type="text" id="customer" required>
+      <label>Nama Admin</label>
+      <input type="text" id="admin" required>
+      <label>Nomor Kos</label>
+      <input type="text" id="room" required>
+      <label>Tanggal Masuk</label>
+      <input type="date" id="checkinDate" required>
+      <label>Jam Masuk</label>
+      <input type="time" id="checkinTime" required>
+      <label>Jam Keluar</label>
+      <input type="time" id="checkoutTime" required>
+      <label>Metode Pembayaran</label>
+      <select id="payment" required>
+        <option value="Cash">Cash</option>
+        <option value="Transfer">Transfer</option>
+        <option value="E-Wallet">E-Wallet</option>
+      </select>
+      <label>Harga</label>
+      <input type="number" id="price" required>
+      <button type="submit">Tambah Booking</button>
+    </form>
+  </div>
+
+  <!-- Filter Booking (Admin only) -->
+  <div class="card" id="filterCard" style="display:none;">
+    <h2>Filter & Urutkan Booking</h2>
+    <div class="filters">
+      <select id="filterAdmin"><option value="">Filter Admin</option></select>
+      <select id="filterRoom"><option value="">Filter Nomor Kos</option></select>
+      <select id="filterPayment"><option value="">Filter Pembayaran</option></select>
+      <select id="filterStatus">
+        <option value="">Filter Status</option>
+        <option value="Booked">Booked</option>
+        <option value="Check-in">Check-in</option>
+        <option value="Selesai">Selesai</option>
+      </select>
+      <select id="sortBy">
+        <option value="">Urutkan</option>
+        <option value="date">Tanggal Masuk</option>
+        <option value="price">Harga</option>
+        <option value="status">Status</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Daftar Booking -->
+  <div class="card" id="listCard" style="display:none;">
+    <h2>Daftar Booking</h2>
+    <table id="bookingTable">
+      <thead>
+        <tr>
+          <th>Customer</th><th>Admin</th><th>Kos</th><th>Tgl Masuk</th><th>Jam Masuk</th><th>Jam Keluar</th><th>Pembayaran</th><th>Harga</th><th>Status</th><th id="aksiHeader">Aksi</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Laporan Keuangan -->
+  <div class="card" id="reportCard" style="display:none;">
+    <h2>Laporan Keuangan</h2>
+    <div class="filters">
+      <select id="reportFilter">
+        <option value="all">Semua</option>
+        <option value="daily">Harian</option>
+        <option value="weekly">Mingguan</option>
+        <option value="monthly">Bulanan</option>
+      </select>
+    </div>
+    <table id="reportTable">
+      <thead>
+        <tr>
+          <th>Customer</th><th>Admin</th><th>Kos</th><th>Tgl Masuk</th><th>Harga</th><th>Status</th><th>Pendapatan Bersih</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p>Total Pendapatan: <strong id="totalIncome">Rp 0</strong></p>
+  </div>
+
+  <script>
+    const form = document.getElementById("bookingForm");
+    const bookingTable = document.getElementById("bookingTable").querySelector("tbody");
+    const reportTable = document.getElementById("reportTable").querySelector("tbody");
+    const totalIncomeEl = document.getElementById("totalIncome");
+
+    const filterAdmin = document.getElementById("filterAdmin");
+    const filterRoom = document.getElementById("filterRoom");
+    const filterPayment = document.getElementById("filterPayment");
+    const filterStatus = document.getElementById("filterStatus");
+    const sortBy = document.getElementById("sortBy");
+    const reportFilter = document.getElementById("reportFilter");
+
+    let bookings = [];
+    let isAdmin = false;
+
+    function login() {
+      const pw = document.getElementById("password").value;
+      if (pw === "rs69") {
+        isAdmin = true;
+        alert("Login Admin Berhasil!");
+      } else {
+        isAdmin = false;
+        alert("Login sebagai User.");
+      }
+      document.getElementById("loginCard").style.display = "none";
+      document.getElementById("formCard").style.display = "block";
+      document.getElementById("listCard").style.display = "block";
+      if (isAdmin) {
+        document.getElementById("filterCard").style.display = "block";
+        document.getElementById("reportCard").style.display = "block";
+        document.getElementById("aksiHeader").style.display = "table-cell";
+      } else {
+        document.getElementById("filterCard").style.display = "none";
+        document.getElementById("reportCard").style.display = "none";
+        document.getElementById("aksiHeader").style.display = "none";
+      }
+    }
+
+    // ? Form submit + kirim ke Google Sheets
+    form.addEventListener("submit", function(e) {
+      e.preventDefault();
+      const booking = {
+        customer: document.getElementById("customer").value,
+        admin: document.getElementById("admin").value,
+        room: document.getElementById("room").value,
+        checkinDate: document.getElementById("checkinDate").value,
+        checkinTime: document.getElementById("checkinTime").value,
+        checkoutTime: document.getElementById("checkoutTime").value,
+        payment: document.getElementById("payment").value,
+        price: parseFloat(document.getElementById("price").value),
+        status: "Booked"
+      };
+
+      // ?? Sudah dimasukkan URL Web App kamu
+      fetch("https://script.google.com/macros/s/AKfycbxADv2P71BqKe1_T71e7mkEjz0fbRLHx2dYeru7lspE4qbB0kleIk2ryo9z_tl1qMIe/exec", {
+        method: "POST",
+        body: JSON.stringify(booking),
+        headers: { "Content-Type": "application/json" }
+      })
+      .then(res => res.text())
+      .then(txt => console.log("Saved to Google Sheets:", txt))
+      .catch(err => console.error("Error:", err));
+
+      bookings.push(booking);
+      updateFilterOptions();
+      updateTable();
+      form.reset();
+    });
+
+    function updateTable() {
+      bookingTable.innerHTML = "";
+      let filtered = bookings.filter(b => {
+        if (isAdmin) {
+          if (filterAdmin.value && b.admin !== filterAdmin.value) return false;
+          if (filterRoom.value && b.room !== filterRoom.value) return false;
+          if (filterPayment.value && b.payment !== filterPayment.value) return false;
+          if (filterStatus.value && b.status !== filterStatus.value) return false;
+        }
+        return true;
+      });
+
+      if (isAdmin && sortBy.value) {
+        if (sortBy.value === "date") filtered.sort((a,b)=> new Date(a.checkinDate)-new Date(b.checkinDate));
+        if (sortBy.value === "price") filtered.sort((a,b)=> a.price-b.price);
+        if (sortBy.value === "status") filtered.sort((a,b)=> a.status.localeCompare(b.status));
+      }
+
+      filtered.forEach((b, index) => {
+        let now = new Date();
+        let checkin = new Date(b.checkinDate + "T" + b.checkinTime);
+        let checkout = new Date(b.checkinDate + "T" + b.checkoutTime);
+        if (now < checkin) b.status = "Booked";
+        else if (now >= checkin && now <= checkout) b.status = "Check-in";
+        else if (now > checkout) b.status = "Selesai";
+
+        let aksi = isAdmin ? `<button onclick="editBooking(${bookings.indexOf(b)})">Edit</button>
+                              <button onclick="deleteBooking(${bookings.indexOf(b)})">Hapus</button>` : "";
+        bookingTable.innerHTML += `<tr>
+          <td>${b.customer}</td><td>${b.admin}</td><td>${b.room}</td>
+          <td>${b.checkinDate}</td><td>${b.checkinTime}</td><td>${b.checkoutTime}</td>
+          <td>${b.payment}</td><td>Rp ${b.price.toLocaleString()}</td><td>${b.status}</td><td>${aksi}</td></tr>`;
+      });
+      if (isAdmin) updateReport();
+    }
+
+    function updateReport() {
+      reportTable.innerHTML = "";
+      let totalIncome = 0;
+      let now = new Date();
+
+      let filtered = bookings.filter(b => {
+        let bDate = new Date(b.checkinDate);
+        if (reportFilter.value === "daily") {
+          return bDate.toDateString() === now.toDateString();
+        } else if (reportFilter.value === "weekly") {
+          let start = new Date(now); start.setDate(now.getDate() - 7);
+          return bDate >= start && bDate <= now;
+        } else if (reportFilter.value === "monthly") {
+          return bDate.getMonth() === now.getMonth() && bDate.getFullYear() === now.getFullYear();
+        }
+        return true;
+      });
+
+      filtered.forEach(b => {
+        let netIncome = b.price - 25000;
+        if (netIncome > 0) totalIncome += netIncome;
+        reportTable.innerHTML += `<tr>
+          <td>${b.customer}</td><td>${b.admin}</td><td>${b.room}</td>
+          <td>${b.checkinDate}</td><td>Rp ${b.price.toLocaleString()}</td>
+          <td>${b.status}</td><td>Rp ${netIncome.toLocaleString()}</td></tr>`;
+      });
+      totalIncomeEl.innerText = "Rp " + totalIncome.toLocaleString();
+    }
+
+    function updateFilterOptions() {
+      if (!isAdmin) return;
+      let admins = [...new Set(bookings.map(b => b.admin))];
+      let rooms = [...new Set(bookings.map(b => b.room))];
+      let payments = [...new Set(bookings.map(b => b.payment))];
+      filterAdmin.innerHTML = '<option value="">Filter Admin</option>' + admins.map(a => `<option value="${a}">${a}</option>`).join("");
+      filterRoom.innerHTML = '<option value="">Filter Nomor Kos</option>' + rooms.map(r => `<option value="${r}">${r}</option>`).join("");
+      filterPayment.innerHTML = '<option value="">Filter Pembayaran</option>' + payments.map(p => `<option value="${p}">${p}</option>`).join("");
+    }
+
+    function deleteBooking(index) {
+      bookings.splice(index, 1);
+      updateFilterOptions();updateTable();
+    }
+    function editBooking(index) {
+      let b = bookings[index];
+      document.getElementById("customer").value = b.customer;
+      document.getElementById("admin").value = b.admin;
+      document.getElementById("room").value = b.room;
+      document.getElementById("checkinDate").value = b.checkinDate;
+      document.getElementById("checkinTime").value = b.checkinTime;
+      document.getElementById("checkoutTime").value = b.checkoutTime;
+      document.getElementById("payment").value = b.payment;
+      document.getElementById("price").value = b.price;
+      bookings.splice(index, 1);
+      updateFilterOptions();updateTable();
+    }
+
+    [filterAdmin, filterRoom, filterPayment, filterStatus, sortBy].forEach(el => el.addEventListener("change", updateTable));
+    reportFilter.addEventListener("change", updateReport);
+  </script>
+</body>
+</html>
